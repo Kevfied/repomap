@@ -8,6 +8,9 @@ python repomap.py <repo> -o map.html
 
 **[Live demo → RepoMap analyzing pallets/flask](https://kevfied.github.io/repomap/demo.html)** — 216 files, 186 resolved deps, and it flags a real 20-file circular component inside Flask's core.
 
+![RepoMap — Flask codebase mapped: treemap + cycle detection](assets/screenshot.png)
+
+
 No dependencies beyond Python 3.8+. No account. Fully offline — your proprietary code never leaves your machine.
 
 ## What you get
