@@ -1,0 +1,233 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>RepoMap — requests-map</title>
+<style>
+:root{--border:#30363d;--border2:#21262d;--bg:#0d1117;--panel:#0d1117;--panel2:#161b22;--ink:#e6edf3;--muted:#9198a1;--link:#4493f8;--ok:#3fb950;--warn:#d29922;--danger:#f85149}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font:13px -apple-system,"Segoe UI",system-ui,sans-serif;display:flex;height:100vh;overflow:hidden}
+.mono{font-family:ui-monospace,SFMono-Regular,"SF Mono",Consolas,monospace;font-size:12px}
+#side{width:320px;min-width:320px;border-right:1px solid var(--border);display:flex;flex-direction:column;background:var(--panel)}
+#side .brand{padding:14px 16px 10px;border-bottom:1px solid var(--border)}
+#side .brand b{font-size:15px;font-weight:600}
+#side .brand .mark{color:var(--ok)}
+#side .brand p{color:var(--muted);font-size:11px;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:10px 16px;border-bottom:1px solid var(--border)}
+.chip{background:var(--panel2);border:1px solid var(--border);border-radius:12px;padding:2px 9px;font-size:11px;color:var(--muted)}
+.chip b{color:var(--ink);font-weight:600}
+#tabs{display:flex;border-bottom:1px solid var(--border);background:var(--panel)}
+#tabs button{flex:1;background:none;border:none;color:var(--muted);padding:8px 4px;font-size:12px;cursor:pointer;border-bottom:2px solid transparent}
+#tabs button.on{color:var(--ink);border-bottom-color:#f78166;font-weight:600}
+#list{flex:1;overflow-y:auto}
+.item{padding:8px 16px;border-bottom:1px solid var(--border2);cursor:pointer;font-size:12px}
+.item:hover{background:var(--panel2)}
+.item .nm{color:var(--link);font-family:ui-monospace,Consolas,monospace}
+.item .p{color:var(--muted);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:ui-monospace,Consolas,monospace;margin-top:1px}
+.item .m{color:var(--muted);font-size:11px;float:right}
+.badge{display:inline-block;padding:1px 7px;border-radius:10px;font-size:10px;margin-left:6px;font-weight:600;vertical-align:1px;border:1px solid transparent}
+.badge.cyc{background:rgba(248,81,73,.12);color:var(--danger);border-color:rgba(248,81,73,.4)}
+.badge.orp{background:rgba(210,153,34,.12);color:var(--warn);border-color:rgba(210,153,34,.4)}
+#main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--panel)}
+#bar{padding:8px 16px;border-bottom:1px solid var(--border);display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--panel)}
+#bar input{background:var(--panel);border:1px solid var(--border);color:var(--ink);border-radius:6px;padding:5px 10px;width:240px;outline:none;font-size:13px}
+#bar input:focus{border-color:#1f6feb;box-shadow:0 0 0 3px rgba(31,111,235,.3)}
+.seg{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.seg button{background:var(--panel);border:none;border-left:1px solid var(--border);color:var(--ink);padding:5px 11px;font-size:12px;cursor:pointer}
+.seg button:first-child{border-left:none}
+.seg button.on{background:var(--panel2);font-weight:600;box-shadow:inset 0 -2px 0 #f78166}
+#ctxinfo{font-size:11px;color:var(--ok);font-weight:600}
+#crumbs{padding:8px 16px;color:var(--muted);font-size:12px;border-bottom:1px solid var(--border);font-family:ui-monospace,Consolas,monospace}
+#crumbs span{color:var(--link);cursor:pointer}
+#tree{flex:1;position:relative;overflow:hidden;background:var(--bg)}
+.node{position:absolute;overflow:hidden;border:1px solid rgba(240,246,252,.15);cursor:pointer;border-radius:3px}
+.node:hover{filter:brightness(1.25)}
+.node .lbl{position:absolute;left:4px;top:2px;font-size:10px;color:rgba(255,255,255,.9);text-shadow:0 1px 2px rgba(0,0,0,.6);white-space:nowrap;overflow:hidden;pointer-events:none;font-family:ui-monospace,Consolas,monospace}
+.node.dir{background:var(--panel2);border:1px solid var(--border)}
+.node.dir .lbl{color:var(--muted);text-shadow:none}
+#drawer{position:absolute;right:0;top:0;bottom:0;width:360px;background:var(--panel);border-left:1px solid var(--border);padding:16px;overflow-y:auto;display:none;z-index:5;box-shadow:-4px 0 12px rgba(1,4,9,.6)}
+#drawer h3{font-size:13px;word-break:break-all;margin-bottom:10px;font-family:ui-monospace,Consolas,monospace}
+#drawer .kv{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid var(--border2);font-size:12px}
+#drawer .kv b{font-weight:400;color:var(--muted)}
+#drawer h4{font-size:11px;color:var(--muted);text-transform:uppercase;margin:14px 0 6px;letter-spacing:.5px}
+#drawer .dep{font-size:12px;padding:3px 0;word-break:break-all;cursor:pointer;color:var(--link);font-family:ui-monospace,Consolas,monospace}
+#drawer .dep:hover{text-decoration:underline}
+#drawer .x{position:absolute;right:12px;top:12px;cursor:pointer;color:var(--muted);font-size:15px;border:1px solid var(--border);border-radius:6px;padding:0 7px;background:var(--panel2)}
+#legend{display:flex;flex-wrap:wrap;gap:10px;padding:8px 16px;border-top:1px solid var(--border);background:var(--panel)}
+#legend span{font-size:11px;color:var(--muted)}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;border:1px solid rgba(240,246,252,.15)}
+#ctxbar{padding:8px 16px;border-top:1px solid var(--border);font-size:12px;color:var(--muted);display:none;background:var(--panel)}
+</style></head><body>
+<div id="side">
+<div class="brand"><b>Repo<span class="mark">Map</span></b><p>requests-map · generated locally, nothing uploaded</p></div>
+<div class="chips" id="stats"></div>
+<div id="tabs">
+<button class="on" data-t="files">Files</button><button data-t="hubs">Hubs</button>
+<button data-t="dead">Dead</button><button data-t="cyc">Cycles</button><button data-t="hot">Hotspots</button>
+</div><div id="list"></div></div>
+<div id="main">
+<div id="bar">
+<input id="q" placeholder="Filter files…">
+<div class="seg">
+<button class="on" id="mLang">Language</button>
+<button id="mAge">Age</button>
+<button id="mChurn">Churn</button>
+<button id="mCtx">Token budget</button>
+</div>
+<span id="ctxinfo"></span>
+</div>
+<div id="crumbs"></div>
+<div id="tree"></div>
+<div id="legend"></div>
+<div id="ctxbar"></div>
+<div id="drawer"><span class="x" id="drawerX">✕</span><h3 id="dp"></h3><div id="dkv"></div>
+<h4>Imports</h4><div id="dimp"></div><h4>Imported by</h4><div id="dimpby"></div></div>
+</div>
+<script>
+var DATA={"files": [{"path": "coveragerc", "ext": "", "lang": "Other", "sz": 35, "loc": 2, "ts": 1778192866, "ch": 1, "tok": 8.75, "dead": false}, {"path": "git-blame-ignore-revs", "ext": "", "lang": "Other", "sz": 239, "loc": 5, "ts": 1778192866, "ch": 1, "tok": 59.75, "dead": false}, {"path": "gitignore", "ext": "", "lang": "Other", "sz": 358, "loc": 37, "ts": 1778192866, "ch": 1, "tok": 89.5, "dead": false}, {"path": "pre-commit-config.yaml", "ext": ".yaml", "lang": "YAML", "sz": 505, "loc": 21, "ts": 1788372952, "ch": 14, "tok": 126.25, "dead": false}, {"path": "readthedocs.yaml", "ext": ".yaml", "lang": "YAML", "sz": 767, "loc": 29, "ts": 1778192866, "ch": 1, "tok": 191.75, "dead": false}, {"path": "AUTHORS.rst", "ext": ".rst", "lang": "Other", "sz": 8220, "loc": 195, "ts": 1778192866, "ch": 1, "tok": 2055.0, "dead": false}, {"path": "HISTORY.md", "ext": ".md", "lang": "Markdown", "sz": 66665, "loc": 2102, "ts": 1778786512, "ch": 4, "tok": 16666.25, "dead": false}, {"path": "LICENSE", "ext": "", "lang": "Other", "sz": 10317, "loc": 175, "ts": 1778192866, "ch": 1, "tok": 2579.25, "dead": false}, {"path": "Makefile", "ext": "", "lang": "Other", "sz": 861, "loc": 27, "ts": 1778192866, "ch": 1, "tok": 215.25, "dead": false}, {"path": "MANIFEST.in", "ext": ".in", "lang": "Other", "sz": 129, "loc": 3, "ts": 1778192866, "ch": 1, "tok": 32.25, "dead": false}, {"path": "NOTICE", "ext": "", "lang": "Other", "sz": 40, "loc": 2, "ts": 1778192866, "ch": 1, "tok": 10.0, "dead": false}, {"path": "pyproject.toml", "ext": ".toml", "lang": "TOML", "sz": 3529, "loc": 125, "ts": 1780940006, "ch": 5, "tok": 882.25, "dead": false}, {"path": "README.md", "ext": ".md", "lang": "Markdown", "sz": 2982, "loc": 76, "ts": 1778192866, "ch": 1, "tok": 745.5, "dead": false}, {"path": "requirements-dev.txt", "ext": ".txt", "lang": "Text", "sz": 100, "loc": 7, "ts": 1778192866, "ch": 1, "tok": 25.0, "dead": false}, {"path": "setup.py", "ext": ".py", "lang": "Python", "sz": 188, "loc": 9, "ts": 1778192866, "ch": 1, "tok": 47.0, "dead": false}, {"path": "tox.ini", "ext": ".ini", "lang": "Config", "sz": 303, "loc": 18, "ts": 1778192866, "ch": 1, "tok": 75.75, "dead": false}, {"path": "docs/.nojekyll", "ext": "", "lang": "Other", "sz": 2, "loc": 1, "ts": 1778192866, "ch": 1, "tok": 0.5, "dead": false}, {"path": "docs/api.rst", "ext": ".rst", "lang": "Other", "sz": 7594, "loc": 261, "ts": 1778192866, "ch": 1, "tok": 1898.5, "dead": false}, {"path": "docs/conf.py", "ext": ".py", "lang": "Python", "sz": 12533, "loc": 385, "ts": 1778192866, "ch": 1, "tok": 3133.25, "dead": false}, {"path": "docs/index.rst", "ext": ".rst", "lang": "Other", "sz": 3779, "loc": 144, "ts": 1778192866, "ch": 1, "tok": 944.75, "dead": false}, {"path": "docs/make.bat", "ext": ".bat", "lang": "Batch", "sz": 7258, "loc": 263, "ts": 1778192866, "ch": 2, "tok": 1814.5, "dead": false}, {"path": "docs/Makefile", "ext": "", "lang": "Other", "sz": 7885, "loc": 216, "ts": 1778192866, "ch": 2, "tok": 1971.25, "dead": false}, {"path": "docs/requirements.txt", "ext": ".txt", "lang": "Text", "sz": 90, "loc": 3, "ts": 1778192866, "ch": 1, "tok": 22.5, "dead": false}, {"path": "docs/community/faq.rst", "ext": ".rst", "lang": "Other", "sz": 3835, "loc": 90, "ts": 1778192866, "ch": 2, "tok": 958.75, "dead": false}, {"path": "docs/community/out-there.rst", "ext": ".rst", "lang": "Other", "sz": 631, "loc": 10, "ts": 1778192866, "ch": 2, "tok": 157.75, "dead": false}, {"path": "docs/community/recommended.rst", "ext": ".rst", "lang": "Other", "sz": 2236, "loc": 62, "ts": 1778192866, "ch": 1, "tok": 559.0, "dead": false}, {"path": "docs/community/release-process.rst", "ext": ".rst", "lang": "Other", "sz": 2119, "loc": 53, "ts": 1778192866, "ch": 1, "tok": 529.75, "dead": false}, {"path": "docs/community/support.rst", "ext": ".rst", "lang": "Other", "sz": 877, "loc": 31, "ts": 1778192866, "ch": 1, "tok": 219.25, "dead": false}, {"path": "docs/community/updates.rst", "ext": ".rst", "lang": "Other", "sz": 340, "loc": 18, "ts": 1778192866, "ch": 1, "tok": 85.0, "dead": false}, {"path": "docs/community/vulnerabilities.rst", "ext": ".rst", "lang": "Other", "sz": 218, "loc": 5, "ts": 1778192866, "ch": 1, "tok": 54.5, "dead": false}, {"path": "docs/dev/authors.rst", "ext": ".rst", "lang": "Other", "sz": 52, "loc": 4, "ts": 1778192866, "ch": 1, "tok": 13.0, "dead": false}, {"path": "docs/dev/contributing.rst", "ext": ".rst", "lang": "Other", "sz": 6749, "loc": 165, "ts": 1778192866, "ch": 2, "tok": 1687.25, "dead": false}, {"path": "docs/user/advanced.rst", "ext": ".rst", "lang": "Other", "sz": 43040, "loc": 1137, "ts": 1778352710, "ch": 2, "tok": 10760.0, "dead": false}, {"path": "docs/user/authentication.rst", "ext": ".rst", "lang": "Other", "sz": 6009, "loc": 155, "ts": 1778192866, "ch": 1, "tok": 1502.25, "dead": false}, {"path": "docs/user/install.rst", "ext": ".rst", "lang": "Other", "sz": 1074, "loc": 36, "ts": 1778192866, "ch": 1, "tok": 268.5, "dead": false}, {"path": "docs/user/quickstart.rst", "ext": ".rst", "lang": "Other", "sz": 19786, "loc": 573, "ts": 1778192866, "ch": 1, "tok": 4946.5, "dead": false}, {"path": "docs/_static/custom.css", "ext": ".css", "lang": "CSS", "sz": 299, "loc": 12, "ts": 1778192866, "ch": 1, "tok": 74.75, "dead": false}, {"path": "docs/_templates/sidebar.html", "ext": ".html", "lang": "HTML", "sz": 1394, "loc": 33, "ts": 1778192866, "ch": 1, "tok": 348.5, "dead": false}, {"path": "docs/_themes/.gitignore", "ext": "", "lang": "Other", "sz": 25, "loc": 3, "ts": 1778192866, "ch": 1, "tok": 6.25, "dead": false}, {"path": "docs/_themes/flask_theme_support.py", "ext": ".py", "lang": "Python", "sz": 4961, "loc": 86, "ts": 1778192866, "ch": 1, "tok": 1240.25, "dead": false}, {"path": "docs/_themes/LICENSE", "ext": "", "lang": "Other", "sz": 1906, "loc": 45, "ts": 1778192866, "ch": 1, "tok": 476.5, "dead": false}, {"path": "ext/LICENSE", "ext": "", "lang": "Other", "sz": 52, "loc": 1, "ts": 1778192866, "ch": 1, "tok": 13.0, "dead": false}, {"path": "src/requests/adapters.py", "ext": ".py", "lang": "Python", "sz": 28740, "loc": 748, "ts": 1780940006, "ch": 3, "tok": 7185.0, "dead": false}, {"path": "src/requests/api.py", "ext": ".py", "lang": "Python", "sz": 7332, "loc": 180, "ts": 1778192866, "ch": 1, "tok": 1833.0, "dead": false}, {"path": "src/requests/auth.py", "ext": ".py", "lang": "Python", "sz": 12461, "loc": 354, "ts": 1780940006, "ch": 2, "tok": 3115.25, "dead": false}, {"path": "src/requests/certs.py", "ext": ".py", "lang": "Python", "sz": 448, "loc": 18, "ts": 1778192866, "ch": 1, "tok": 112.0, "dead": true}, {"path": "src/requests/compat.py", "ext": ".py", "lang": "Python", "sz": 2609, "loc": 115, "ts": 1780940006, "ch": 3, "tok": 652.25, "dead": false}, {"path": "src/requests/cookies.py", "ext": ".py", "lang": "Python", "sz": 22129, "loc": 625, "ts": 1780940006, "ch": 2, "tok": 5532.25, "dead": false}, {"path": "src/requests/exceptions.py", "ext": ".py", "lang": "Python", "sz": 4726, "loc": 162, "ts": 1778192866, "ch": 1, "tok": 1181.5, "dead": false}, {"path": "src/requests/help.py", "ext": ".py", "lang": "Python", "sz": 4200, "loc": 132, "ts": 1780940006, "ch": 3, "tok": 1050.0, "dead": false}, {"path": "src/requests/hooks.py", "ext": ".py", "lang": "Python", "sz": 1186, "loc": 48, "ts": 1778192866, "ch": 1, "tok": 296.5, "dead": false}, {"path": "src/requests/models.py", "ext": ".py", "lang": "Python", "sz": 42646, "loc": 1184, "ts": 1781019959, "ch": 10, "tok": 10661.5, "dead": false}, {"path": "src/requests/packages.py", "ext": ".py", "lang": "Python", "sz": 927, "loc": 23, "ts": 1778192866, "ch": 1, "tok": 231.75, "dead": false}, {"path": "src/requests/py.typed", "ext": ".typed", "lang": "Other", "sz": 0, "loc": 0, "ts": 1778192866, "ch": 1, "tok": 0.0, "dead": false}, {"path": "src/requests/sessions.py", "ext": ".py", "lang": "Python", "sz": 34992, "loc": 920, "ts": 1780940006, "ch": 6, "tok": 8748.0, "dead": false}, {"path": "src/requests/status_codes.py", "ext": ".py", "lang": "Python", "sz": 4479, "loc": 128, "ts": 1778192866, "ch": 1, "tok": 1119.75, "dead": false}, {"path": "src/requests/structures.py", "ext": ".py", "lang": "Python", "sz": 4264, "loc": 130, "ts": 1778192866, "ch": 1, "tok": 1066.0, "dead": false}, {"path": "src/requests/utils.py", "ext": ".py", "lang": "Python", "sz": 37216, "loc": 1155, "ts": 1780940006, "ch": 4, "tok": 9304.0, "dead": false}, {"path": "src/requests/_internal_utils.py", "ext": ".py", "lang": "Python", "sz": 1593, "loc": 51, "ts": 1778192866, "ch": 1, "tok": 398.25, "dead": false}, {"path": "src/requests/_types.py", "ext": ".py", "lang": "Python", "sz": 6229, "loc": 188, "ts": 1781019959, "ch": 7, "tok": 1557.25, "dead": false}, {"path": "src/requests/__init__.py", "ext": ".py", "lang": "Python", "sz": 5856, "loc": 219, "ts": 1780940006, "ch": 3, "tok": 1464.0, "dead": false}, {"path": "src/requests/__version__.py", "ext": ".py", "lang": "Python", "sz": 449, "loc": 14, "ts": 1778786512, "ch": 4, "tok": 112.25, "dead": false}, {"path": "tests/compat.py", "ext": ".py", "lang": "Python", "sz": 503, "loc": 23, "ts": 1778192866, "ch": 1, "tok": 125.75, "dead": false}, {"path": "tests/conftest.py", "ext": ".py", "lang": "Python", "sz": 2001, "loc": 67, "ts": 1778465115, "ch": 2, "tok": 500.25, "dead": false}, {"path": "tests/test_adapters.py", "ext": ".py", "lang": "Python", "sz": 322, "loc": 8, "ts": 1778449285, "ch": 2, "tok": 80.5, "dead": false}, {"path": "tests/test_help.py", "ext": ".py", "lang": "Python", "sz": 866, "loc": 27, "ts": 1778192866, "ch": 1, "tok": 216.5, "dead": false}, {"path": "tests/test_hooks.py", "ext": ".py", "lang": "Python", "sz": 446, "loc": 22, "ts": 1778192866, "ch": 1, "tok": 111.5, "dead": false}, {"path": "tests/test_lowlevel.py", "ext": ".py", "lang": "Python", "sz": 15771, "loc": 428, "ts": 1778192866, "ch": 1, "tok": 3942.75, "dead": false}, {"path": "tests/test_packages.py", "ext": ".py", "lang": "Python", "sz": 242, "loc": 13, "ts": 1778192866, "ch": 1, "tok": 60.5, "dead": false}, {"path": "tests/test_requests.py", "ext": ".py", "lang": "Python", "sz": 111628, "loc": 3094, "ts": 1781019959, "ch": 4, "tok": 27907.0, "dead": false}, {"path": "tests/test_structures.py", "ext": ".py", "lang": "Python", "sz": 2848, "loc": 91, "ts": 1778192866, "ch": 1, "tok": 712.0, "dead": false}, {"path": "tests/test_testserver.py", "ext": ".py", "lang": "Python", "sz": 5712, "loc": 165, "ts": 1778192866, "ch": 1, "tok": 1428.0, "dead": false}, {"path": "tests/test_utils.py", "ext": ".py", "lang": "Python", "sz": 32467, "loc": 1013, "ts": 1778527461, "ch": 2, "tok": 8116.75, "dead": false}, {"path": "tests/utils.py", "ext": ".py", "lang": "Python", "sz": 383, "loc": 17, "ts": 1778192866, "ch": 1, "tok": 95.75, "dead": false}, {"path": "tests/__init__.py", "ext": ".py", "lang": "Python", "sz": 483, "loc": 14, "ts": 1778192866, "ch": 1, "tok": 120.75, "dead": false}, {"path": "tests/certs/README.md", "ext": ".md", "lang": "Markdown", "sz": 353, "loc": 10, "ts": 1778192866, "ch": 1, "tok": 88.25, "dead": false}, {"path": "tests/certs/expired/Makefile", "ext": "", "lang": "Other", "sz": 151, "loc": 13, "ts": 1778192866, "ch": 1, "tok": 37.75, "dead": false}, {"path": "tests/certs/expired/README.md", "ext": ".md", "lang": "Markdown", "sz": 239, "loc": 11, "ts": 1778192866, "ch": 1, "tok": 59.75, "dead": false}, {"path": "tests/certs/expired/ca/ca-private.key", "ext": ".key", "lang": "Other", "sz": 1728, "loc": 28, "ts": 1778192866, "ch": 1, "tok": 432.0, "dead": false}, {"path": "tests/certs/expired/ca/ca.cnf", "ext": ".cnf", "lang": "Other", "sz": 480, "loc": 17, "ts": 1778192866, "ch": 1, "tok": 120.0, "dead": false}, {"path": "tests/certs/expired/ca/ca.crt", "ext": ".crt", "lang": "Other", "sz": 1344, "loc": 22, "ts": 1778192866, "ch": 1, "tok": 336.0, "dead": false}, {"path": "tests/certs/expired/ca/ca.srl", "ext": ".srl", "lang": "Other", "sz": 42, "loc": 1, "ts": 1778192866, "ch": 1, "tok": 10.5, "dead": false}, {"path": "tests/certs/expired/ca/Makefile", "ext": "", "lang": "Other", "sz": 310, "loc": 13, "ts": 1778192866, "ch": 1, "tok": 77.5, "dead": false}, {"path": "tests/certs/expired/server/cert.cnf", "ext": ".cnf", "lang": "Other", "sz": 481, "loc": 24, "ts": 1778192866, "ch": 1, "tok": 120.25, "dead": false}, {"path": "tests/certs/expired/server/Makefile", "ext": "", "lang": "Other", "sz": 398, "loc": 16, "ts": 1778192866, "ch": 1, "tok": 99.5, "dead": false}, {"path": "tests/certs/expired/server/server.csr", "ext": ".csr", "lang": "Other", "sz": 1178, "loc": 19, "ts": 1778192866, "ch": 1, "tok": 294.5, "dead": false}, {"path": "tests/certs/expired/server/server.key", "ext": ".key", "lang": "Other", "sz": 1732, "loc": 28, "ts": 1778192866, "ch": 1, "tok": 433.0, "dead": false}, {"path": "tests/certs/expired/server/server.pem", "ext": ".pem", "lang": "Other", "sz": 2672, "loc": 44, "ts": 1778192866, "ch": 1, "tok": 668.0, "dead": false}, {"path": "tests/certs/mtls/Makefile", "ext": "", "lang": "Other", "sz": 81, "loc": 7, "ts": 1778192866, "ch": 1, "tok": 20.25, "dead": false}, {"path": "tests/certs/mtls/README.md", "ext": ".md", "lang": "Markdown", "sz": 184, "loc": 4, "ts": 1778192866, "ch": 1, "tok": 46.0, "dead": false}, {"path": "tests/certs/mtls/client/ca", "ext": "", "lang": "Other", "sz": 17, "loc": 1, "ts": 1778192866, "ch": 1, "tok": 4.25, "dead": false}, {"path": "tests/certs/mtls/client/cert.cnf", "ext": ".cnf", "lang": "Other", "sz": 722, "loc": 26, "ts": 1778192866, "ch": 1, "tok": 180.5, "dead": false}, {"path": "tests/certs/mtls/client/client.csr", "ext": ".csr", "lang": "Other", "sz": 1524, "loc": 24, "ts": 1778192866, "ch": 1, "tok": 381.0, "dead": false}, {"path": "tests/certs/mtls/client/client.key", "ext": ".key", "lang": "Other", "sz": 1732, "loc": 28, "ts": 1778192866, "ch": 1, "tok": 433.0, "dead": false}, {"path": "tests/certs/mtls/client/client.pem", "ext": ".pem", "lang": "Other", "sz": 2672, "loc": 44, "ts": 1778192866, "ch": 1, "tok": 668.0, "dead": false}, {"path": "tests/certs/mtls/client/Makefile", "ext": "", "lang": "Other", "sz": 397, "loc": 16, "ts": 1778192866, "ch": 1, "tok": 99.25, "dead": false}, {"path": "tests/certs/valid/ca", "ext": "", "lang": "Other", "sz": 13, "loc": 1, "ts": 1778192866, "ch": 1, "tok": 3.25, "dead": false}, {"path": "tests/certs/valid/server/cert.cnf", "ext": ".cnf", "lang": "Other", "sz": 753, "loc": 31, "ts": 1778192866, "ch": 1, "tok": 188.25, "dead": false}, {"path": "tests/certs/valid/server/Makefile", "ext": "", "lang": "Other", "sz": 437, "loc": 16, "ts": 1778192866, "ch": 1, "tok": 109.25, "dead": false}, {"path": "tests/certs/valid/server/server.csr", "ext": ".csr", "lang": "Other", "sz": 1194, "loc": 19, "ts": 1778192866, "ch": 1, "tok": 298.5, "dead": false}, {"path": "tests/certs/valid/server/server.key", "ext": ".key", "lang": "Other", "sz": 1732, "loc": 28, "ts": 1778192866, "ch": 1, "tok": 433.0, "dead": false}, {"path": "tests/certs/valid/server/server.pem", "ext": ".pem", "lang": "Other", "sz": 2816, "loc": 46, "ts": 1778192866, "ch": 1, "tok": 704.0, "dead": false}, {"path": "tests/testserver/server.py", "ext": ".py", "lang": "Python", "sz": 5323, "loc": 176, "ts": 1778192866, "ch": 1, "tok": 1330.75, "dead": false}, {"path": "tests/testserver/__init__.py", "ext": ".py", "lang": "Python", "sz": 0, "loc": 0, "ts": 1778192866, "ch": 1, "tok": 0.0, "dead": false}], "edges": [["docs/conf.py", "src/requests/__init__.py"], ["src/requests/__init__.py", "src/requests/__version__.py"], ["src/requests/__init__.py", "src/requests/api.py"], ["src/requests/__init__.py", "src/requests/exceptions.py"], ["src/requests/__init__.py", "src/requests/models.py"], ["src/requests/__init__.py", "src/requests/sessions.py"], ["src/requests/__init__.py", "src/requests/status_codes.py"], ["src/requests/_internal_utils.py", "src/requests/compat.py"], ["src/requests/_types.py", "src/requests/auth.py"], ["src/requests/_types.py", "src/requests/cookies.py"], ["src/requests/_types.py", "src/requests/models.py"], ["src/requests/_types.py", "src/requests/structures.py"], ["src/requests/adapters.py", "src/requests/__init__.py"], ["src/requests/adapters.py", "src/requests/_types.py"], ["src/requests/adapters.py", "src/requests/auth.py"], ["src/requests/adapters.py", "src/requests/compat.py"], ["src/requests/adapters.py", "src/requests/cookies.py"], ["src/requests/adapters.py", "src/requests/exceptions.py"], ["src/requests/adapters.py", "src/requests/models.py"], ["src/requests/adapters.py", "src/requests/structures.py"], ["src/requests/adapters.py", "src/requests/utils.py"], ["src/requests/api.py", "src/requests/__init__.py"], ["src/requests/api.py", "src/requests/models.py"], ["src/requests/auth.py", "src/requests/_internal_utils.py"], ["src/requests/auth.py", "src/requests/compat.py"], ["src/requests/auth.py", "src/requests/cookies.py"], ["src/requests/auth.py", "src/requests/models.py"], ["src/requests/auth.py", "src/requests/utils.py"], ["src/requests/cookies.py", "src/requests/_internal_utils.py"], ["src/requests/cookies.py", "src/requests/_types.py"], ["src/requests/cookies.py", "src/requests/compat.py"], ["src/requests/cookies.py", "src/requests/models.py"], ["src/requests/exceptions.py", "src/requests/compat.py"], ["src/requests/exceptions.py", "src/requests/models.py"], ["src/requests/help.py", "src/requests/__init__.py"], ["src/requests/hooks.py", "src/requests/__init__.py"], ["src/requests/hooks.py", "src/requests/models.py"], ["src/requests/models.py", "src/requests/__init__.py"], ["src/requests/models.py", "src/requests/_internal_utils.py"], ["src/requests/models.py", "src/requests/adapters.py"], ["src/requests/models.py", "src/requests/auth.py"], ["src/requests/models.py", "src/requests/compat.py"], ["src/requests/models.py", "src/requests/cookies.py"], ["src/requests/models.py", "src/requests/exceptions.py"], ["src/requests/models.py", "src/requests/hooks.py"], ["src/requests/models.py", "src/requests/status_codes.py"], ["src/requests/models.py", "src/requests/structures.py"], ["src/requests/models.py", "src/requests/utils.py"], ["src/requests/packages.py", "src/requests/compat.py"], ["src/requests/sessions.py", "src/requests/__init__.py"], ["src/requests/sessions.py", "src/requests/_internal_utils.py"], ["src/requests/sessions.py", "src/requests/_types.py"], ["src/requests/sessions.py", "src/requests/adapters.py"], ["src/requests/sessions.py", "src/requests/auth.py"], ["src/requests/sessions.py", "src/requests/compat.py"], ["src/requests/sessions.py", "src/requests/cookies.py"], ["src/requests/sessions.py", "src/requests/exceptions.py"], ["src/requests/sessions.py", "src/requests/hooks.py"], ["src/requests/sessions.py", "src/requests/models.py"], ["src/requests/sessions.py", "src/requests/status_codes.py"], ["src/requests/sessions.py", "src/requests/structures.py"], ["src/requests/sessions.py", "src/requests/utils.py"], ["src/requests/status_codes.py", "src/requests/structures.py"], ["src/requests/structures.py", "src/requests/compat.py"], ["src/requests/utils.py", "src/requests/__init__.py"], ["src/requests/utils.py", "src/requests/__version__.py"], ["src/requests/utils.py", "src/requests/_internal_utils.py"], ["src/requests/utils.py", "src/requests/_types.py"], ["src/requests/utils.py", "src/requests/compat.py"], ["src/requests/utils.py", "src/requests/cookies.py"], ["src/requests/utils.py", "src/requests/exceptions.py"], ["src/requests/utils.py", "src/requests/models.py"], ["src/requests/utils.py", "src/requests/structures.py"], ["tests/conftest.py", "src/requests/compat.py"], ["tests/test_adapters.py", "src/requests/adapters.py"], ["tests/test_help.py", "src/requests/help.py"], ["tests/test_hooks.py", "src/requests/__init__.py"], ["tests/test_lowlevel.py", "src/requests/__init__.py"], ["tests/test_lowlevel.py", "src/requests/compat.py"], ["tests/test_lowlevel.py", "tests/testserver/server.py"], ["tests/test_lowlevel.py", "tests/utils.py"], ["tests/test_packages.py", "src/requests/__init__.py"], ["tests/test_requests.py", "src/requests/__init__.py"], ["tests/test_requests.py", "src/requests/adapters.py"], ["tests/test_requests.py", "src/requests/auth.py"], ["tests/test_requests.py", "src/requests/compat.py"], ["tests/test_requests.py", "src/requests/cookies.py"], ["tests/test_requests.py", "src/requests/exceptions.py"], ["tests/test_requests.py", "src/requests/hooks.py"], ["tests/test_requests.py", "src/requests/models.py"], ["tests/test_requests.py", "src/requests/sessions.py"], ["tests/test_requests.py", "src/requests/structures.py"], ["tests/test_requests.py", "tests/__init__.py"], ["tests/test_requests.py", "tests/compat.py"], ["tests/test_requests.py", "tests/testserver/server.py"], ["tests/test_requests.py", "tests/utils.py"], ["tests/test_structures.py", "src/requests/structures.py"], ["tests/test_testserver.py", "src/requests/__init__.py"], ["tests/test_testserver.py", "tests/testserver/server.py"], ["tests/test_utils.py", "src/requests/__init__.py"], ["tests/test_utils.py", "src/requests/_internal_utils.py"], ["tests/test_utils.py", "src/requests/cookies.py"], ["tests/test_utils.py", "src/requests/structures.py"], ["tests/test_utils.py", "src/requests/utils.py"], ["tests/test_utils.py", "tests/compat.py"]], "cycles": [["src/requests/sessions.py", "src/requests/api.py", "src/requests/hooks.py", "src/requests/adapters.py", "src/requests/auth.py", "src/requests/_types.py", "src/requests/cookies.py", "src/requests/utils.py", "src/requests/models.py", "src/requests/exceptions.py", "src/requests/__init__.py"]]};
+var LANGCOL={Python:"#3572A5",JavaScript:"#f1e05a",TypeScript:"#3178c6",Vue:"#41b883",Svelte:"#ff3e00",
+Rust:"#dea584",Go:"#00ADD8",Java:"#b07219","C#":"#178600","C":"#555","C++":"#f34b7d","C/C++":"#999",
+CSS:"#563d7c",HTML:"#e34c26",Markdown:"#083fa1",JSON:"#57606a",YAML:"#cb171e",TOML:"#9c4221",XML:"#0060ac",
+SQL:"#e38c00",Shell:"#89e051",Batch:"#57606a",PowerShell:"#012456",Ruby:"#701516",PHP:"#4F5D95",
+Swift:"#F05138",Lua:"#4a4a77",R:"#198CE7",Dart:"#00B4AB",Elixir:"#6e4a7e",Zig:"#ec915c","Obj-C":"#438eff",
+Gradle:"#02303a",Config:"#6d8086",Text:"#57606a",Spec:"#6d8086",Other:"#8b949e"};
+var files=DATA.files, edges=DATA.edges, cycles=DATA.cycles;
+var F={}; files.forEach(function(f){F[f.path]=f});
+var adj={}, rev={};
+edges.forEach(function(e){(adj[e[0]]=adj[e[0]]||[]).push(e[1]);(rev[e[1]]=rev[e[1]]||[]).push(e[0])});
+var cycSet={}; cycles.forEach(function(c){c.forEach(function(p){cycSet[p]=1})});
+var maxChurn=1,maxAge=1,now=Date.now()/1000;
+files.forEach(function(f){if(f.ch>maxChurn)maxChurn=f.ch;var age=now-f.ts;if(age>maxAge)maxAge=age});
+var mode="lang",zoom=[],ctxMode=false,ctxSel={};
+var treeEl=document.getElementById("tree"),drawer=document.getElementById("drawer");
+function col(f){
+ if(mode==="age"){var a=(now-f.ts)/maxAge;return "rgb("+Math.round(230-a*80)+","+Math.round(150+a*20)+","+Math.round(120+a*20)+")"}
+ if(mode==="churn"){var c=f.ch/maxChurn;return "rgb("+Math.round(140+c*115)+","+Math.round(190-c*140)+",110)"}
+ return LANGCOL[f.lang]||LANGCOL.Other}
+function heat(f){if(mode==="churn")return f.ch+" commits";if(mode==="age")return Math.round((now-f.ts)/86400)+"d old";return f.lang}
+function layout(items,x,y,w,h,out){
+ var tot=items.reduce(function(s,i){return s+i.sz},0);
+ items.sort(function(a,b){return b.sz-a.sz});
+ var horiz=w>=h,cx=x,cy=y;
+ items.forEach(function(it){
+  var fr=tot>0?it.sz/tot:0;
+  if(horiz){var iw=w*fr;out.push({it:it,x:cx,y:y,w:iw,h:h});cx+=iw}
+  else{var ih=h*fr;out.push({it:it,x:x,y:cy,w:w,h:ih});cy+=ih}})}
+function buildTree(){
+ var root={name:"",dirs:{},files:[],sz:0};
+ files.forEach(function(f){
+  var parts=f.path.split("/"),n=root;
+  for(var i=0;i<parts.length-1;i++){n.dirs[parts[i]]=n.dirs[parts[i]]||{name:parts[i],dirs:{},files:[],sz:0};n=n.dirs[parts[i]];n.sz+=f.sz}
+  n.files.push(f);n.sz+=f.sz;root.sz+=f.sz});
+ return root}
+var ROOT=buildTree();
+function dirNode(path){
+ var n=ROOT;path.split("/").filter(Boolean).forEach(function(p){n=n.dirs[p]||n});return n}
+function drawDir(node,path,x,y,w,h,depth){
+ var q=document.getElementById("q").value.toLowerCase();
+ var items=[];
+ Object.keys(node.dirs).forEach(function(k){var d=node.dirs[k];if(d.sz>0)items.push({name:k,dir:true,sz:d.sz,sub:d})});
+ node.files.forEach(function(f){if(!q||f.path.toLowerCase().indexOf(q)>=0||ctxMode)items.push({name:f.path.split("/").pop(),dir:false,sz:f.sz,f:f})});
+ if(!items.length)return;
+ var flat=[];layout(items,x,y,w,h,flat);
+ flat.forEach(function(b){
+  var d=document.createElement("div");d.className="node"+(b.it.dir?" dir":"");
+  d.style.cssText="left:"+b.x+"px;top:"+b.y+"px;width:"+Math.max(0,b.w-2)+"px;height:"+Math.max(0,b.h-2)+"px";
+  if(b.it.dir){d.dataset.dir=b.it.name}
+  else{var f=b.it.f;d.style.background=col(f);d.dataset.file=f.path;
+   if(ctxMode&&ctxSel[f.path]){d.style.outline="2px solid #3fb950";d.style.zIndex=3}
+   if(q&&f.path.toLowerCase().indexOf(q)<0)d.style.opacity=0.15;
+   if(cycSet[f.path])d.style.boxShadow="inset 0 0 0 2px #f85149";
+   if(f.dead)d.style.opacity=0.4}
+  if(b.w>42&&b.h>16){var l=document.createElement("div");l.className="lbl";
+   l.textContent=b.it.name+(b.it.dir?"/":"");
+   if(!b.it.dir&&b.w>120)l.textContent+=" · "+heat(b.it.f);d.appendChild(l)}
+  d.title=b.it.dir?b.it.name:(b.it.f.path+" · "+b.it.f.loc+" LOC · ~"+Math.round(b.it.f.tok)+" tok");
+  treeEl.appendChild(d);
+  if(b.it.dir&&b.w>60&&b.h>40&&depth<8){
+   var pad=14;
+   drawDir(b.it.sub,(path?path+"/":"")+b.it.name,b.x+3,b.y+pad+3,Math.max(0,b.w-8),Math.max(0,b.h-pad-8),depth+1)}})}
+function render(){
+ treeEl.innerHTML="";
+ var path=zoom.join("/"),node=dirNode(path);
+ var W=treeEl.clientWidth-16,H=treeEl.clientHeight-16;
+ drawDir(node,path,8,8,W,H,0);
+ renderLegend();ctxBar()}
+treeEl.addEventListener("click",function(ev){
+ var t=ev.target.closest(".node");if(!t)return;
+ if(t.dataset.dir){zoom.push(t.dataset.dir);renderCrumbs();render()}
+ else if(ctxMode){var p=t.dataset.file;ctxSel[p]=!ctxSel[p];ctxBar();render()}
+ else showDrawer(F[t.dataset.file])});
+function renderCrumbs(){
+ var c=document.getElementById("crumbs");c.innerHTML="";
+ var r=document.createElement("span");r.textContent="root";r.onclick=function(){zoom=[];renderCrumbs();render()};c.appendChild(r);
+ zoom.forEach(function(z,i){c.appendChild(document.createTextNode(" / "));
+  var s=document.createElement("span");s.textContent=z;
+  s.onclick=function(){zoom=zoom.slice(0,i+1);renderCrumbs();render()};c.appendChild(s)})}
+function renderLegend(){
+ var l=document.getElementById("legend"),langs={},h="";
+ files.forEach(function(f){langs[f.lang]=1});
+ Object.keys(langs).sort().forEach(function(k){h+='<span><i style="background:'+(LANGCOL[k]||LANGCOL.Other)+'"></i>'+k+'</span>'});
+ h+='<span><i style="background:#f85149"></i>in cycle</span><span><i style="background:#8b949e;opacity:.5"></i>orphan</span>';
+ l.innerHTML=h}
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function depLinks(elm,paths,arrow){
+ elm.innerHTML="";
+ if(!paths.length){elm.innerHTML='<div class="dep" style="color:#7d8590">none</div>';return}
+ paths.forEach(function(p){var d=document.createElement("div");d.className="dep";d.textContent=arrow+" "+p;
+  d.onclick=function(){showDrawer(F[p])};elm.appendChild(d)})}
+function showDrawer(f){
+ if(!f)return;drawer.style.display="block";
+ document.getElementById("dp").textContent=f.path;
+ var fo=(adj[f.path]||[]).length,fi=(rev[f.path]||[]).length;
+ document.getElementById("dkv").innerHTML=
+ '<div class="kv"><b>Lines</b><span>'+f.loc+'</span></div>'+
+ '<div class="kv"><b>Size</b><span>'+(f.sz/1024).toFixed(1)+" KB</span></div>"+
+ '<div class="kv"><b>~Tokens</b><span>'+Math.round(f.tok)+'</span></div>'+
+ '<div class="kv"><b>Fan-in</b><span>'+fi+"</span></div>"+
+ '<div class="kv"><b>Fan-out</b><span>'+fo+"</span></div>"+
+ '<div class="kv"><b>Instability</b><span>'+(fo/Math.max(1,fo+fi)).toFixed(2)+"</span></div>"+
+ '<div class="kv"><b>Commits</b><span>'+f.ch+"</span></div>"+
+ '<div class="kv"><b>Last change</b><span>'+(f.ts?new Date(f.ts*1000).toISOString().slice(0,10):"—")+"</span></div>"+
+ (f.dead?'<div class="kv"><b>Flag</b><span style="color:#d29922">orphan — nothing imports this</span></div>':"")+
+ (cycSet[f.path]?'<div class="kv"><b>Flag</b><span style="color:#f85149">in dependency cycle</span></div>':"");
+ depLinks(document.getElementById("dimp"),adj[f.path]||[],"→");
+ depLinks(document.getElementById("dimpby"),rev[f.path]||[],"←")}
+document.getElementById("drawerX").onclick=function(){drawer.style.display="none"};
+function row(f,m){
+ var d=document.createElement("div");d.className="item";d.dataset.file=f.path;
+ var flags=(cycSet[f.path]?'<span class="badge cyc">cycle</span>':"")+(f.dead?'<span class="badge orp">orphan</span>':"");
+ d.innerHTML='<span class="m">'+esc(m)+'</span><span class="nm">'+esc(f.path.split("/").pop())+"</span>"+flags+
+ '<div class="p">'+esc(f.path)+"</div>";return d}
+function renderList(){
+ var t=document.querySelector("#tabs button.on").dataset.t;
+ var el=document.getElementById("list");el.innerHTML="";
+ var add=function(node){el.appendChild(node)};
+ if(t==="files"){files.slice().sort(function(a,b){return b.loc-a.loc}).slice(0,400).forEach(function(f){add(row(f,f.loc+" LOC"))})}
+ else if(t==="hubs"){files.slice().sort(function(a,b){return (rev[b.path]||[]).length-(rev[a.path]||[]).length}).slice(0,80).forEach(function(f){var n=(rev[f.path]||[]).length;if(n>0)add(row(f,n+" importers"))})}
+ else if(t==="dead"){files.filter(function(f){return f.dead}).forEach(function(f){add(row(f,"orphan"))})}
+ else if(t==="cyc"){cycles.forEach(function(c,i){var d=document.createElement("div");d.className="item";
+  d.innerHTML='<b>Cycle '+(i+1)+'</b> <span class="badge cyc">'+c.length+' files</span><div class="p">'+esc(c.join(" → "))+"</div>";add(d)})}
+ else if(t==="hot"){files.slice().sort(function(a,b){return (b.ch*b.loc)-(a.ch*a.loc)}).slice(0,80).forEach(function(f){add(row(f,"churn "+f.ch+" × "+f.loc+" LOC"))})}
+ if(!el.children.length)el.innerHTML='<div class="item" style="color:#7d8590">— none —</div>'}
+document.getElementById("list").addEventListener("click",function(ev){
+ var t=ev.target.closest(".item");if(t&&t.dataset.file)showDrawer(F[t.dataset.file])});
+document.querySelectorAll("#tabs button").forEach(function(b){b.onclick=function(){
+ document.querySelectorAll("#tabs button").forEach(function(x){x.className=""});b.className="on";renderList()}});
+document.getElementById("q").oninput=render;
+["mLang","mAge","mChurn"].forEach(function(id){
+ document.getElementById(id).onclick=function(){mode=id.slice(1).toLowerCase();
+  document.querySelectorAll(".seg button").forEach(function(x){x.classList.remove("on")});
+  this.classList.add("on");render()}});
+document.getElementById("mCtx").onclick=function(){ctxMode=!ctxMode;this.classList.toggle("on",ctxMode);ctxBar();render()};
+function ctxBar(){
+ var n=0,t=0;Object.keys(ctxSel).forEach(function(k){if(ctxSel[k]){n++;t+=F[k].tok}});
+ var b=document.getElementById("ctxbar");
+ b.style.display=ctxMode?"block":"none";
+ if(ctxMode)b.innerHTML="<b style='color:#3fb950'>"+n+" files · ~"+Math.round(t).toLocaleString()+" tokens</b> — click files to toggle selection";
+ document.getElementById("ctxinfo").textContent=ctxMode?"~"+Math.round(t).toLocaleString()+" tok":""}
+var st=document.getElementById("stats");
+var totLoc=files.reduce(function(s,f){return s+f.loc},0),totTok=files.reduce(function(s,f){return s+f.tok},0);
+var dead=files.filter(function(f){return f.dead}).length;
+st.innerHTML="<span class='chip'><b>"+files.length+"</b> files</span><span class='chip'><b>"+totLoc.toLocaleString()+"</b> LOC</span>"+
+ "<span class='chip'><b>"+edges.length+"</b> deps</span><span class='chip'><b>"+cycles.length+"</b> cycles</span>"+
+ "<span class='chip'><b>"+dead+"</b> orphans</span><span class='chip'><b>~"+Math.round(totTok/1000)+"k</b> tokens</span>";
+window.onresize=render;
+renderCrumbs();render();renderList();
+</script></body></html>
