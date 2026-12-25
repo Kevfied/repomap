@@ -8,6 +8,8 @@ python repomap.py <repo> -o map.html
 
 **[Live demo → RepoMap analyzing pallets/flask](https://kevfied.github.io/repomap/demo.html)** — 216 files, 186 resolved deps, and it flags a real 20-file circular component inside Flask's core.
 
+**[Get the full version — $19 on Gumroad](https://gumroad.com/l/xwbzvt)** · [Launching on Product Hunt Dec 26](https://www.producthunt.com/posts/repomap-2)
+
 ![RepoMap — Flask codebase mapped: treemap + cycle detection](assets/screenshot.png)
 
 
