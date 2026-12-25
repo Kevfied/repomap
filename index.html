@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RepoMap — Understand Any Codebase in 30 Seconds</title>
+<meta name="description" content="One command turns any repository into an interactive dependency atlas. Dead code, import cycles, hotspots, LLM token costs. Python, TS/JS, Rust, Go, C/C++, Java.">
+<style>
+  :root{color-scheme:dark}
+  *{margin:0;box-sizing:border-box}
+  body{background:#0d1117;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans",Helvetica,Arial,sans-serif;padding:40px 20px}
+  .wrap{max-width:720px;margin:0 auto}
+  h1{font-size:36px;letter-spacing:-0.5px}
+  h1 .map{color:#3fb950}
+  .sub{color:#8b949e;font-size:18px;margin:8px 0 24px}
+  code,.cmd{font-family:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace}
+  .cmd{display:block;background:#161b22;border:1px solid #30363d;border-radius:6px;padding:14px 16px;font-size:15px;color:#e6edf3;margin:0 0 24px}
+  .cmd .p{color:#8b949e}
+  ul{list-style:none;padding:0;margin:0 0 28px}
+  li{padding:7px 0 7px 22px;position:relative;color:#c9d1d9;font-size:15px}
+  li::before{content:'›';position:absolute;left:4px;color:#3fb950;font-weight:700}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:32px}
+  a.btn{display:inline-block;padding:10px 20px;border-radius:6px;font-size:15px;font-weight:600;text-decoration:none}
+  a.buy{background:#3fb950;color:#0d1117}
+  a.demo{background:#21262d;color:#e6edf3;border:1px solid #30363d}
+  .note{color:#8b949e;font-size:13px;border-top:1px solid #21262d;padding-top:20px}
+  .note a{color:#4493f8;text-decoration:none}
+  .langs{color:#8b949e;font-size:13px;margin-bottom:28px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Repo<span class="map">Map</span></h1>
+  <p class="sub">Understand any codebase in 30 seconds.</p>
+  <span class="cmd"><span class="p">$</span> python repomap.py /path/to/repo <span class="p">→</span> repo-map.html</span>
+  <ul>
+    <li>Real dependency graph — imports resolved across 7 languages</li>
+    <li>Dead code detection — files nothing imports</li>
+    <li>Import cycle warnings — circular dependencies that break builds</li>
+    <li>Git churn hotspots — where your bugs actually live</li>
+    <li>LLM token budget — know what feeding a file to an AI costs</li>
+    <li>One file in, one file out — no install, no upload, fully offline</li>
+  </ul>
+  <div class="langs">Python · TypeScript/JavaScript · Rust · Go · C/C++ · Java · CSS imports</div>
+  <div class="cta">
+    <a class="btn buy" href="https://kevinvo.gumroad.com/l/xwbzvt">Get RepoMap — $19</a>
+    <a class="btn demo" href="./demo.html">Live demo: Flask, mapped →</a>
+  </div>
+  <p class="note">Open source engine at <a href="https://github.com/Kevfied/repomap">github.com/Kevfied/repomap</a>. The paid version ships as one zip: <span class="cmd" style="display:inline;padding:2px 6px;margin:0">repomap.py</span> + template + license. Runs on any machine with Python 3.7+. Your code never leaves your machine.</p>
+</div>
+</body>
+</html>
