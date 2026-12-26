@@ -7,7 +7,7 @@ RepoMap — point at any codebase, get one interactive HTML file.
 Zero dependencies, zero upload. Multi-language dependency analysis,
 dead-file detection, cycle detection, git-churn hotspots, LLM token meter.
 """
-import os, re, sys, json, html, subprocess, argparse
+import os, re, sys, json, html, subprocess, argparse, time
 from collections import defaultdict
 
 IGNORE_DIRS = {'.git','node_modules','dist','build','target','out','.next','.nuxt',
@@ -298,20 +298,49 @@ def analyze(root):
     for f in files: f.pop('abspath',None)
     return files,sorted(edges),comps
 
-def main():
-    ap=argparse.ArgumentParser(description='RepoMap — one-file codebase atlas')
-    ap.add_argument('path'); ap.add_argument('-o','--out',default='repomap.html')
-    a=ap.parse_args()
-    files,edges,cycles=analyze(a.path)
-    name=os.path.basename(os.path.abspath(a.path))
+def snapshot(root,exclude=None):
+    snap={}
+    for dp,dn,fn in os.walk(root):
+        dn[:] = [d for d in dn if d not in IGNORE_DIRS and not d.startswith('.')]
+        for name in fn:
+            fp=os.path.join(dp,name)
+            if exclude and os.path.abspath(fp)==exclude: continue
+            try: snap[fp]=os.path.getmtime(fp)
+            except OSError: pass
+    return snap
+
+def build(root,out):
+    files,edges,cycles=analyze(root)
+    name=os.path.basename(os.path.abspath(root))
     title=f'RepoMap — {name}'
     sub=f'{name} · generated locally, nothing uploaded'
     htmlout=(load_template().replace('__TITLE__',html.escape(title))
         .replace('__SUB__',html.escape(sub))
         .replace('__DATA__',json.dumps({'files':files,'edges':[list(e) for e in edges],
             'cycles':[list(c) for c in cycles]})))
-    with open(a.out,'w',encoding='utf-8') as f: f.write(htmlout)
+    with open(out,'w',encoding='utf-8') as f: f.write(htmlout)
     print(f'{len(files)} files · {len(edges)} deps · {len(cycles)} cycles · '
-          f'{sum(1 for f in files if f["dead"])} orphans -> {a.out}')
+          f'{sum(1 for f in files if f["dead"])} orphans -> {out}')
+
+def main():
+    ap=argparse.ArgumentParser(description='RepoMap — one-file codebase atlas')
+    ap.add_argument('path'); ap.add_argument('-o','--out',default='repomap.html')
+    ap.add_argument('--watch',action='store_true',
+        help='regenerate the map whenever repo files change')
+    a=ap.parse_args()
+    build(a.path,a.out)
+    if not a.watch: return
+    outabs=os.path.abspath(a.out)
+    snap=snapshot(a.path,outabs)
+    print('watching for changes — Ctrl+C to stop')
+    try:
+        while True:
+            time.sleep(2)
+            now=snapshot(a.path,outabs)
+            if now!=snap:
+                snap=now
+                print('change detected, regenerating...')
+                build(a.path,a.out)
+    except KeyboardInterrupt: pass
 
 if __name__=='__main__': main()
