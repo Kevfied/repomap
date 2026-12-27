@@ -102,13 +102,59 @@ function col(f){
  return LANGCOL[f.lang]||LANGCOL.Other}
 function heat(f){if(mode==="churn")return f.ch+" commits";if(mode==="age")return Math.round((now-f.ts)/86400)+"d old";return f.lang}
 function layout(items,x,y,w,h,out){
+ items=items.slice().sort(function(a,b){return b.sz-a.sz});
  var tot=items.reduce(function(s,i){return s+i.sz},0);
- items.sort(function(a,b){return b.sz-a.sz});
- var horiz=w>=h,cx=x,cy=y;
- items.forEach(function(it){
-  var fr=tot>0?it.sz/tot:0;
-  if(horiz){var iw=w*fr;out.push({it:it,x:cx,y:y,w:iw,h:h});cx+=iw}
-  else{var ih=h*fr;out.push({it:it,x:x,y:cy,w:w,h:ih});cy+=ih}})}
+ if(!items.length||tot<=0)return;
+ // Squarified treemap algorithm
+ function worstRatio(row,w){
+  if(!row.length)return Infinity;
+  var s=row.reduce(function(a,b){return a+b.sz},0);
+  var maxSz=Math.max.apply(null,row.map(function(i){return i.sz}));
+  var minSz=Math.min.apply(null,row.map(function(i){return i.sz}));
+  var r=Math.max((w*w*maxSz)/(s*s),(s*s)/(w*w*minSz));
+  return r;
+ }
+ function layoutRow(row,x,y,w,h,out,horizontal){
+  var s=row.reduce(function(a,b){return a+b.sz},0);
+  var cx=x,cy=y;
+  row.forEach(function(it){
+   var fr=s>0?it.sz/s:0;
+   if(horizontal){var ih=h*fr;out.push({it:it,x:cx,y:cy,w:w,h:ih});cy+=ih}
+   else{var iw=w*fr;out.push({it:it,x:cx,y:cy,w:iw,h:h});cx+=iw}});
+ }
+ function squarify(items,x,y,w,h,out){
+  if(!items.length)return;
+  if(items.length===1){out.push({it:items[0],x:x,y:y,w:w,h:h});return}
+  var horizontal=w>=h;
+  var side=horizontal?h:w;
+  var remaining=items.slice();
+  var row=[];
+  var i=0;
+  while(i<remaining.length){
+   row.push(remaining[i]);
+   if(i+1<remaining.length){
+    var r1=worstRatio(row,side);
+    var r2=worstRatio(row.concat([remaining[i+1]]),side);
+    if(r2<=r1){i++;continue}
+   }
+   // Place row
+   var s=row.reduce(function(a,b){return a+b.sz},0);
+   var tot2=remaining.reduce(function(a,b){return a+b.sz},0);
+   var frac=tot2>0?s/tot2:0;
+   if(horizontal){
+    var rw=w*frac;
+    layoutRow(row,x,y,rw,h,out,true);
+    squarify(remaining.slice(row.length),x+rw,y,w-rw,h,out);
+   }else{
+    var rh=h*frac;
+    layoutRow(row,x,y,w,rh,out,false);
+    squarify(remaining.slice(row.length),x,y+rh,w,h-rh,out);
+   }
+   return;
+  }
+ }
+ squarify(items,x,y,w,h,out);
+}
 function buildTree(){
  var root={name:"",dirs:{},files:[],sz:0};
  files.forEach(function(f){
