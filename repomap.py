@@ -51,7 +51,7 @@ RE = {
  'c': [
    (re.compile(r'#\s*include\s*["<]([^">]+)[">]'), 'c')],
  'java': [
-   (re.compile(r'^\s*import\s+(?:static\s+)?([\w\.]+)'), 'java')],
+   (re.compile(r'^\s*import\s+(?:static\s+)?([\w\.]+(?:\.\*)?)'), 'java')],
  'css': [
    (re.compile(r'@import\s+["\']([^"\']+)["\']'), 'js')],
 }
@@ -97,10 +97,19 @@ class Resolver:
             self.dirs[d].append(p)
         self.roots = ['','src','app','lib','pkg','cmd','src/main/java','src-tauri/src']
         self.go_mod = None
+        self.go_replaces = {}
         gomod = os.path.join(root,'go.mod')
         if os.path.exists(gomod):
             for l in open(gomod,encoding='utf-8',errors='ignore'):
-                if l.startswith('module '): self.go_mod = l.split()[1].strip(); break
+                l = l.strip()
+                if l.startswith('module '): self.go_mod = l.split()[1].strip(); continue
+                # Parse replace directives: replace old => new
+                if l.startswith('replace '):
+                    parts = l[len('replace '):].split('=>')
+                    if len(parts) == 2:
+                        old = parts[0].strip().split()[0]
+                        new = parts[1].strip().split()[0]
+                        self.go_replaces[old] = new
         # python package roots = every dir (files may import relative to any)
         self.src_ts = os.path.exists(os.path.join(root,'tsconfig.json'))
         self.crate_root = self.find_up(root,'Cargo.toml')
@@ -161,13 +170,38 @@ class Resolver:
             base = fdir+'/' if fdir else ''
             return self.try_path(base+spec,['.rs'])
         if kind=='go':
+            # Local relative imports: ./foo or ../foo
+            if spec.startswith('./') or spec.startswith('../'):
+                base = fdir+'/' if fdir else ''
+                target = norm(base + spec)
+                hits = [p for p in self.by_path if p.startswith(target) and p.endswith('.go')]
+                if hits:
+                    return hits[:30]
+                # Try as directory
+                hits = [p for dd,pp in self.dirs.items() if dd == target or dd.startswith(target+'/') for p in pp if p.endswith('.go')]
+                return hits[:30] if hits else None
+            # Apply replace directives
+            for old, new in self.go_replaces.items():
+                if spec.startswith(old):
+                    spec = new + spec[len(old):]
+                    break
             if self.go_mod and spec.startswith(self.go_mod+'/'):
                 target = spec[len(self.go_mod)+1:]
+                # Check vendor/ first
+                vendor_target = 'vendor/' + target
+                hits = [p for p in self.dirs.get(vendor_target,[]) if p.endswith('.go')]
+                if hits:
+                    return hits
                 hits = [p for p in self.dirs.get(target,[]) if p.endswith('.go')]
                 return hits if hits else None
+            # Vendor directory lookup
+            vendor_spec = 'vendor/' + spec
+            hits = [p for p in self.dirs.get(vendor_spec,[]) if p.endswith('.go')]
+            if hits:
+                return hits
             if '/' in spec:
                 d = spec.rsplit('/',1)[-1]
-                hits = [p for dd,pp in self.dirs.items() if dd.endswith('/'+d) or dd==d for p in pp if p.endswith('.go')]
+                hits = [p for dd,pp in self.dirs.items() if (dd.endswith('/'+d) or dd==d or dd.endswith('/vendor/'+d)) for p in pp if p.endswith('.go')]
                 return hits[:30] if hits else None
             return None
         if kind=='c':
@@ -179,6 +213,26 @@ class Resolver:
                 if r: return r
             return None
         if kind=='java':
+            # Handle wildcard imports: com.foo.* -> all files in package dir
+            if spec.endswith('.*'):
+                pkg = spec[:-2].replace('.','/')
+                for b in self.roots+['src/main/java','src']:
+                    d = (b+'/'+pkg) if b else pkg
+                    d = norm(d)
+                    hits = [p for p in self.by_path if p.startswith(d+'/') and (p.endswith('.java') or p.endswith('.kt')) and '/' not in p[len(d)+1:]]
+                    if hits:
+                        return hits[:50]
+                return None
+            # Handle static imports: com.foo.Bar.method -> resolve to com/foo/Bar.java
+            parts = spec.split('.')
+            if len(parts) > 2:
+                # Try resolving as class file (drop trailing member name)
+                for candidate in (spec, '.'.join(parts[:-1])):
+                    p = candidate.replace('.','/')
+                    for b in self.roots+['src/main/java','src']:
+                        r = self.try_path(b+'/'+p if b else p,['.java','.kt'])
+                        if r: return r
+            # Standard import
             p = spec.replace('.','/')
             for b in self.roots+['src/main/java','src']:
                 r = self.try_path(b+'/'+p if b else p,['.java','.kt'])
